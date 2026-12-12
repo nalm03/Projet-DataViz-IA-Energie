@@ -131,7 +131,10 @@ function addTip(sec, rows, c, t) {
   sec.querySelectorAll("[data-i]").forEach((el) => {
     let r = rows[+el.dataset.i];
     el.onmouseenter = el.onfocus = () => show(el, r);
-    el.onmouseleave = el.onblur = () => (tip.hidden = true);
+    el.onmouseleave = () => { if (!el.matches(":focus")) tip.hidden = true; };
+    el.onblur = () => (tip.hidden = true);
+    el.onclick = (event) => { event.stopPropagation(); if (tip.hidden) show(el, r); else show(el, r); };
+    el.onkeydown = (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); show(el, r); } };
   });
 }
 function render(sec, mode, t, cfg, gpu, accessible) {
@@ -151,18 +154,6 @@ function render(sec, mode, t, cfg, gpu, accessible) {
   }
   let names = [...new Set(rs.map((r) => r.nickname))];
   let u = unit(t);
-  sec.querySelector(".meta").textContent =
-    confText(c) +
-    (mode === "gpu" ? " · H100 et B200" : ` · ${gpu}`) +
-    ` · ${names.length} modèle${names.length > 1 ? "s" : ""} disponible${names.length > 1 ? "s" : ""}`;
-  sec.querySelector(".note").textContent =
-    names.length < 2
-      ? mode === "gpu"
-        ? "Un seul modèle apparié pour cette configuration. La comparaison H100/B200 reste possible."
-        : "Un seul modèle dans cette configuration : aucune comparaison entre modèles. Choisissez une autre configuration ou tâche."
-      : mode === "gpu"
-        ? "Configurations appariées par identifiant de modèle et paramètres documentés ; aucune valeur manquante remplacée."
-        : "Seuls les modèles réellement testés avec cette configuration sont affichés.";
   let chart = sec.querySelector(".chart");
   sec.querySelector(".tip").hidden = true;
   if (!rs.length) {
@@ -280,93 +271,116 @@ function render(sec, mode, t, cfg, gpu, accessible) {
   chart.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Graphique ${esc(mode)}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
   addTip(sec, rs, c, t);
 }
+function renderScatter(sec, t, cfg, gpu) {
+  const c = cfg.config;
+  const rows = cfg.rows.filter(r => r.gpu_model === gpu && Number.isFinite(r.energy_wh) && Number.isFinite(r.rate) && r.rate >= 0);
+  sec.querySelector(".tip").hidden = true;
+  let chart = sec.querySelector(".chart");
+  if (!rows.length) { chart.innerHTML = "<p>Aucune mesure disponible.</p>"; return; }
+  const W=1060,H=495,L=92,R=1004,T=48,B=408;
+  const maxRate=nice(Math.max(...rows.map(r=>r.rate))*1.12);
+  const maxEnergy=nice(Math.max(...rows.map(r=>r.energy_wh))*1.12);
+  const params=rows.map(r=>Number(r.total_params_billions)).filter(v=>Number.isFinite(v)&&v>0);
+  const maxParam=Math.max(...params,1);
+  let inner="";
+  for(let i=0;i<=5;i++) {
+    const yy=B-(B-T)*i/5,xx=L+(R-L)*i/5;
+    inner+=ln(L,yy,R,yy)+tx(L-12,yy+4,f(maxEnergy*i/5),'text-anchor="end"');
+    inner+=ln(xx,T,xx,B)+tx(xx,B+24,f(maxRate*i/5),'text-anchor="middle"');
+  }
+  inner+=tx(L,T-18,`Énergie GPU / ${unit(t)} (Wh)`);
+  inner+=tx((L+R)/2,B+55,`Débit (${unit(t)}/s) — ce n’est PAS le score de performance`, 'text-anchor="middle" font-weight="600"');
+  const palette=["#7650c4","#198cba","#e5782b","#279782","#ad4f95","#897fdb","#a96b38","#2869ad","#cc6262"];
+  // Stable, readable bubbles; sqrt keeps *area* approximately proportional to parameter count.
+  rows.forEach((r,i)=>{
+    const x=L+(R-L)*r.rate/maxRate,y=B-(B-T)*r.energy_wh/maxEnergy;
+    const p=Number(r.total_params_billions);
+    const rad=(!Number.isFinite(p)||p<=0)?7:6+20*Math.sqrt(Math.min(1,p/maxParam));
+    const color=palette[i%palette.length];
+    inner+=`<g class="bubble" data-i="${i}" tabindex="0" role="button" aria-label="${esc(r.nickname)} : ${f(r.energy_wh)} Wh, ${f(r.rate)} résultat par seconde, ${f(p)} milliards de paramètres"><circle cx="${x}" cy="${y}" r="${rad}" fill="${color}" fill-opacity="0.57" stroke="${color}" stroke-width="2.5"/><title>${esc(r.nickname)} — ${f(r.energy_wh)} Wh — ${f(p)} Md paramètres</title></g>`;
+    if(rows.length<=12){
+      const dx=x>R-170 ? -12 : rad+7;
+      const anchor=x>R-170 ? 'text-anchor="end"' : '';
+      inner+=tx(x+dx,y-rad-3,r.nickname,`${anchor} font-size="11"`);
+    }
+  });
+  chart.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Nuage de points : énergie et débit, taille selon les paramètres">${inner}</svg>`;
+  addTip(sec,rows,c,t);
+}
+
+function renderHeatmap(sec, t, cfg, gpu) {
+  const c = cfg.config;
+  const rows = cfg.rows.filter(r => r.gpu_model === gpu).slice().sort((a,b) => a.nickname.localeCompare(b.nickname, "fr"));
+  const chart = sec.querySelector(".chart");
+  sec.querySelector(".tip").hidden = true;
+  if (!rows.length) { chart.innerHTML = "<p>Aucune mesure disponible.</p>"; return; }
+  const measures = [
+    {key:"energy_wh", title:"Énergie GPU / " + unit(t), suffix:" Wh", color:[80,168,122]},
+    {key:"avg_power_watts", title:"Puissance GPU", suffix:" W", color:[149,91,196]},
+    {key:"total_params_billions", title:"Taille du modèle", suffix:" Md", color:[70,130,200]},
+    {key:"rate", title:"Débit", suffix:" " + unit(t) + "/s", color:[208,110,148]},
+  ];
+  const limits = Object.fromEntries(measures.map(m => {
+    const valid = rows.map(r => Number(r[m.key])).filter(Number.isFinite);
+    return [m.key, [Math.min(...valid),Math.max(...valid)]];
+  }));
+  const width=920, labelW=220, colW=170, top=64, rowH=40, height=top+rows.length*rowH+28;
+  let body = `<rect x="1" y="1" width="${width-2}" height="${height-2}" rx="12" fill="#fff" stroke="#e7e1ed"/>`;
+  body += tx(24,46,"Modèles",'font-size="16" font-weight="700"');
+  measures.forEach((m,j)=>{
+    const x=labelW+j*colW;
+    body+=`<rect x="${x+4}" y="14" width="${colW-8}" height="46" rx="8" fill="#f5f0fa"/>`;
+    body+=tx(x+colW/2,36,m.title,'font-size="13" font-weight="700" text-anchor="middle"');
+    body+=tx(x+colW/2,54,m.suffix.trim(),'font-size="11" text-anchor="middle"');
+  });
+  rows.forEach((r,i)=>{
+    const y=top+i*rowH;
+    if (i%2===0) body+=`<rect x="10" y="${y-1}" width="${width-20}" height="${rowH}" fill="#faf8fc"/>`;
+    body+=tx(24,y+24,r.nickname.length>34?r.nickname.slice(0,32)+"…":r.nickname, 'font-size="13" font-weight="600"');
+    measures.forEach((m,j)=>{
+      const val=Number(r[m.key]);
+      const finite=Number.isFinite(val);
+      const [min,max]=limits[m.key];
+      const norm=finite?(max===min?0.46:(val-min)/(max-min)):0;
+      const alpha=finite?(0.14+0.69*norm):0;
+      const x=labelW+j*colW+5;
+      const txt=finite?(f(val)+(m.key==="total_params_billions"?" Md":m.key==="energy_wh"?" Wh":m.key==="avg_power_watts"?" W":"/s")):"—";
+      const fill=finite?`rgba(${m.color.join(",")},${alpha.toFixed(3)})`:"#f0eef2";
+      body+=`<g class="heatcell" data-i="${i}" tabindex="0" role="button" aria-label="${esc(r.nickname+", "+m.title+" : "+txt)}"><rect x="${x}" y="${y+2}" width="${colW-10}" height="${rowH-5}" rx="7" fill="${fill}" stroke="#e9e3ed"/><text x="${x+(colW-10)/2}" y="${y+24}" font-size="13" font-weight="650" text-anchor="middle" fill="#282135">${esc(txt)}</text></g>`;
+    });
+  });
+  chart.innerHTML=`<svg viewBox="0 0 ${width} ${height}" role="group" aria-label="Carte thermique : modèles comparés selon énergie, puissance, paramètres et débit">${body}</svg>`;
+  addTip(sec,rows,c,t);
+}
+
 function init(mode) {
-  let sec = document.getElementById(mode),
-    ctrl = sec.querySelector(".controls");
-  ctrl.innerHTML =
-    label(
-      "Tâche",
-      "task",
-      Object.keys(taskNames)
-        .map((t) => option(t, taskNames[t]))
-        .join(""),
-    ) +
-    (mode !== "gpu"
-      ? label(
-          "GPU",
-          "gpu",
-          option("H100", "NVIDIA H100") + option("B200", "NVIDIA B200"),
-        )
-      : "") +
-    label("Configuration commune", "config", "") +
-    (mode !== "details"
-      ? label(
-          "Affichage",
-          "vision",
-          option("normal", "Couleurs") +
-            option("accessible", "Daltonisme / motifs"),
-        )
-      : "");
-  let task = ctrl.querySelector(".task"),
-    gpu = ctrl.querySelector(".gpu"),
-    cfg = ctrl.querySelector(".config"),
-    vis = ctrl.querySelector(".vision");
-  let available = [];
-  function rebuild() {
-    let g = gpu?.value || "H100";
-    available = DATA[task.value].configs
-      .filter((c) => (mode === "gpu" ? c.pairs > 0 : c.counts[g] > 0))
-      .sort(
-        (a, b) =>
-          (mode === "gpu"
-            ? b.pairs - a.pairs
-            : b.counts[g] - a.counts[g]) ||
-          a.config.num_gpus - b.config.num_gpus ||
-          (a.config.max_num_seqs ?? a.config.batch_size) -
-            (b.config.max_num_seqs ?? b.config.batch_size),
-      );
-    cfg.innerHTML = available
-      .map((c, i) =>
-        option(
-          i,
-          `${mode === "gpu" ? c.pairs : c.counts[g]} modèle(s) · ${confText(c.config)}`,
-        ),
-      )
-      .join("");
+  let sec=document.getElementById(mode),ctrl=sec.querySelector(".controls");
+  ctrl.innerHTML=label("Tâche","task",Object.keys(taskNames).map(t=>option(t,taskNames[t])).join(""))+
+    label("GPU","gpu",option("H100","NVIDIA H100")+option("B200","NVIDIA B200"))+
+    label("Configuration commune","config","");
+  const task=ctrl.querySelector(".task"),gpu=ctrl.querySelector(".gpu"),cfg=ctrl.querySelector(".config");
+  // Prefer a text task for which the source contains several comparable models.
+  task.value="lm-arena-chat";
+  let available=[];
+  function rebuild(){
+    const g=gpu.value;
+    available=DATA[task.value].configs.filter(c=>c.counts[g]>0).sort((a,b)=>b.counts[g]-a.counts[g]||a.config.num_gpus-b.config.num_gpus);
+    cfg.innerHTML=available.map((c,i)=>option(i,`${c.counts[g]} modèle(s) · ${confText(c.config)}`)).join("");
     update();
   }
-  function update() {
-    if (!available.length) return;
-    render(
-      sec,
-      mode,
-      task.value,
-      available[+cfg.value],
-      gpu?.value || "H100",
-      vis?.value === "accessible",
-    );
+  function update(){
+    if(!available.length){sec.querySelector(".chart").textContent="Aucune configuration disponible.";return;}
+    const conf=available[+cfg.value];
+    if(mode==="scatter")renderScatter(sec,task.value,conf,gpu.value);
+    else if(mode==="heatmap")renderHeatmap(sec,task.value,conf,gpu.value);
+    else render(sec,"details",task.value,conf,gpu.value,false);
   }
-  task.onchange = rebuild;
-  if (gpu) gpu.onchange = rebuild;
-  cfg.onchange = update;
-  if (vis) vis.onchange = update;
+  task.addEventListener("change",rebuild);
+  gpu.addEventListener("change",rebuild);
+  cfg.addEventListener("change",update);
   rebuild();
 }
 fetch("./data.json")
-  .then((response) => {
-    if (!response.ok)
-      throw new Error(
-        `Chargement du JSON impossible (HTTP ${response.status})`,
-      );
-    return response.json();
-  })
-  .then((data) => {
-    DATA = data;
-    ["performance", "gpu", "details"].forEach(init);
-  })
-  .catch((error) => {
-    console.error("Impossible de charger les données de visualisation.", error);
-    document.querySelectorAll(".chart").forEach((chart) => {
-      chart.textContent = "Erreur lors du chargement des données.";
-    });
-  });
+.then(r=>{if(!r.ok)throw new Error(`Erreur HTTP ${r.status}`);return r.json();})
+.then(d=>{DATA=d;["details","scatter","heatmap"].forEach(init);})
+.catch(e=>{console.error(e);document.querySelectorAll(".chart").forEach(c=>c.textContent="Impossible de charger data.json. Lancez un serveur local ou utilisez GitHub Pages.");});

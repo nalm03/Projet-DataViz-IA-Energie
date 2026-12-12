@@ -176,3 +176,7 @@ select {
     width: 100%;
   }
 }
+
+.intro{padding:18px 8px 8px}.intro h1{font-size:clamp(25px,3vw,38px)}.card h2{font-size:clamp(21px,2.7vw,27px);margin:7px 0}.bubble{cursor:pointer;outline:none}.bubble:focus circle,.bubble:hover circle{stroke:#221432;stroke-width:4}.bubblelegend{flex-wrap:wrap;gap:8px}.bubble-demo{display:inline-block;background:#7650c481;border:2px solid #7650c4;border-radius:50%;vertical-align:middle}.bubble-demo.sm{width:12px;height:12px}.bubble-demo.md{width:22px;height:22px}.bubble-demo.lg{width:33px;height:33px}.chart{overflow-x:auto}.chart svg{min-width:600px}.wrap .tip{max-height:360px;overflow:auto}@media(max-width:700px){.chart svg{min-width:650px}.intro{padding-left:0}}
+
+.heat-key{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap;font-size:13px;color:#625177;margin:13px 0}.heat-key-title{font-weight:600}.heat-scale{display:inline-flex;align-items:center;gap:7px}.grad-key{display:inline-block;width:90px;height:12px;border-radius:20px}.energy-gradient{background:linear-gradient(90deg,rgba(80,168,122,.14),rgba(80,168,122,.83))}.power-gradient{background:linear-gradient(90deg,rgba(149,91,196,.14),rgba(149,91,196,.83))}.size-gradient{background:linear-gradient(90deg,rgba(70,130,200,.14),rgba(70,130,200,.83))}.rate-gradient{background:linear-gradient(90deg,rgba(208,110,148,.14),rgba(208,110,148,.83))}.heatcell{cursor:pointer;outline:none}.heatcell:hover rect,.heatcell:focus rect{stroke:#392452;stroke-width:2.6}.heatmap-wrap .chart svg{min-width:0}

@@ -1,66 +1,9 @@
 <!doctype html>
-<html lang="fr">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Maquettes – données ML.ENERGY</title>
-    <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body>
-    <main>
-      <section class="card" id="performance">
-        <div class="eyebrow">Variante · Indicateur de Débit</div>
-        <h1>Énergie et débit de traitement</h1>
-        <p>
-          Comparer la consommation par résultat et le débit, pour une même tâche
-          et une configuration commune.
-        </p>
-        <div class="controls"></div>
-        <div class="meta"></div>
-        <div class="legend"></div>
-        <div class="wrap">
-          <div class="chart"></div>
-          <div class="tip" hidden></div>
-        </div>
-        <p class="note"></p>
-      </section>
-      <section class="card" id="gpu">
-        <div class="eyebrow">Variante 4 · Barres groupées</div>
-        <h1>Le matériel change-t-il la consommation ?</h1>
-        <p>
-          Comparer le même modèle sur H100 et B200, sans modifier les autres
-          paramètres documentés.
-        </p>
-        <div class="controls"></div>
-        <div class="meta"></div>
-        <div class="legend"></div>
-        <div class="wrap">
-          <div class="chart"></div>
-          <div class="tip" hidden></div>
-        </div>
-        <p class="note"></p>
-      </section>
-      <section class="card" id="details">
-        <div class="eyebrow">Variante 6 · Infobulles</div>
-        <h1>Que se cache-t-il derrière chaque barre ?</h1>
-        <p>
-          Survoler une barre pour découvrir les caractéristiques réelles du
-          modèle et de son exécution.
-        </p>
-        <div class="controls"></div>
-        <div class="meta"></div>
-        <div class="wrap">
-          <div class="chart"></div>
-          <div class="tip" hidden></div>
-        </div>
-        <p class="note"></p>
-      </section>
-      <div class="source">
-        Source : ML.ENERGY Benchmark v3 — fichiers llm.parquet et
-        diffusion.parquet fournis. Énergie GPU attribuée à chaque résultat,
-        convertie en Wh. Les essais LLM signalés comme instables sont exclus.
-      </div>
-    </main>
-    <script src="app.js" defer></script>
-  </body>
-</html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Maquettes sélectionnées — Groupe 11</title><link rel="stylesheet" href="styles.css?v=3"></head>
+<body><main>
+<header class="intro"><span class="eyebrow">DataViz · Groupe 11</span><h1>Le véritable coût énergétique de l’IA</h1></header>
+<section class="card" id="details"><div class="eyebrow">Barres · Variante 6</div><h2>Énergie consommée par modèle</h2><div class="controls"></div><div class="wrap"><div class="chart"></div><div class="tip" hidden></div></div></section>
+<section class="card" id="scatter"><div class="eyebrow">Nuage de points · Variante 2</div><h2>Énergie, débit et taille des modèles</h2><div class="controls"></div><div class="legend bubblelegend"><span>Paramètres :</span><span class="bubble-demo sm"></span><span>Petit</span><span class="bubble-demo md"></span><span>Moyen</span><span class="bubble-demo lg"></span><span>Grand</span></div><div class="wrap"><div class="chart"></div><div class="tip" hidden></div></div></section>
+<section class="card" id="heatmap"><div class="eyebrow">Heatmap · Variante 1</div><h2>Carte thermique · 4 indicateurs</h2><div class="controls"></div><div class="heat-key"><span class="heat-key-title">Intensité :</span><span class="heat-scale"><span>Énergie</span><i class="grad-key energy-gradient"></i></span><span class="heat-scale"><span>Puissance</span><i class="grad-key power-gradient"></i></span><span class="heat-scale"><span>Taille</span><i class="grad-key size-gradient"></i></span><span class="heat-scale"><span>Débit</span><i class="grad-key rate-gradient"></i></span></div><div class="wrap heatmap-wrap"><div class="chart"></div><div class="tip" hidden></div></div></section>
+<div class="source">Source : ML.ENERGY Benchmark v3.</div>
+</main><script src="app.js" defer></script></body></html>
