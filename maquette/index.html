@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maquettes – données ML.ENERGY</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <section class="card" id="performance">
+        <div class="eyebrow">Variante · Indicateur de Débit</div>
+        <h1>Énergie et débit de traitement</h1>
+        <p>
+          Comparer la consommation par résultat et le débit, pour une même tâche
+          et une configuration commune.
+        </p>
+        <div class="controls"></div>
+        <div class="meta"></div>
+        <div class="legend"></div>
+        <div class="wrap">
+          <div class="chart"></div>
+          <div class="tip" hidden></div>
+        </div>
+        <p class="note"></p>
+      </section>
+      <section class="card" id="gpu">
+        <div class="eyebrow">Variante 4 · Barres groupées</div>
+        <h1>Le matériel change-t-il la consommation ?</h1>
+        <p>
+          Comparer le même modèle sur H100 et B200, sans modifier les autres
+          paramètres documentés.
+        </p>
+        <div class="controls"></div>
+        <div class="meta"></div>
+        <div class="legend"></div>
+        <div class="wrap">
+          <div class="chart"></div>
+          <div class="tip" hidden></div>
+        </div>
+        <p class="note"></p>
+      </section>
+      <section class="card" id="details">
+        <div class="eyebrow">Variante 6 · Infobulles</div>
+        <h1>Que se cache-t-il derrière chaque barre ?</h1>
+        <p>
+          Survoler une barre pour découvrir les caractéristiques réelles du
+          modèle et de son exécution.
+        </p>
+        <div class="controls"></div>
+        <div class="meta"></div>
+        <div class="wrap">
+          <div class="chart"></div>
+          <div class="tip" hidden></div>
+        </div>
+        <p class="note"></p>
+      </section>
+      <div class="source">
+        Source : ML.ENERGY Benchmark v3 — fichiers llm.parquet et
+        diffusion.parquet fournis. Énergie GPU attribuée à chaque résultat,
+        convertie en Wh. Les essais LLM signalés comme instables sont exclus.
+      </div>
+    </main>
+    <script src="app.js" defer></script>
+  </body>
+</html>

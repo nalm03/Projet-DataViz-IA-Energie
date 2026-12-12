@@ -1,0 +1,178 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f0edf5;
+  color: #29223c;
+  font:
+    15px system-ui,
+    sans-serif;
+}
+main {
+  max-width: 1180px;
+  margin: 26px auto;
+  padding: 0 16px;
+}
+.card {
+  background: white;
+  border: 1px solid #e0d9eb;
+  border-radius: 16px;
+  margin: 20px 0;
+  padding: 24px 28px;
+  box-shadow: 0 4px 16px #39205b09;
+}
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #7753aa;
+  font-weight: 700;
+}
+h1 {
+  font-size: 27px;
+  margin: 6px 0;
+}
+p {
+  color: #665e78;
+  margin: 8px 0 16px;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+  align-items: end;
+}
+label {
+  font-size: 12px;
+  font-weight: 650;
+  color: #5a526d;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+select {
+  font: 14px system-ui;
+  border: 1px solid #d5c9e6;
+  background: #faf9fd;
+  color: #302640;
+  padding: 9px 10px;
+  border-radius: 7px;
+  max-width: 100%;
+  min-width: 120px;
+}
+.config {
+  max-width: 100%;
+  width: min(600px, 80vw);
+}
+.meta {
+  background: #f6f2fb;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #625177;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.legend {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  margin: 15px 0 2px;
+  font-size: 13px;
+}
+.key {
+  display: inline-block;
+  width: 15px;
+  height: 13px;
+  border-radius: 2px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.wrap {
+  position: relative;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tip {
+  position: absolute;
+  background: white;
+  border: 1px solid #c9b8e3;
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 8px 20px #2c164b26;
+  z-index: 5;
+  pointer-events: none;
+  width: 290px;
+  max-width: 95%;
+  font-size: 12px;
+}
+.tip[hidden] {
+  display: none;
+}
+.tip strong {
+  display: block;
+  color: #542b9b;
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+.tip dl {
+  margin: 0;
+}
+.tip dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #eee9f4;
+  padding: 4px 0;
+}
+.tip dt {
+  color: #6e6580;
+}
+.tip dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.note {
+  font-size: 12px;
+  color: #6b627c;
+  margin: 8px 0 0;
+}
+.bar {
+  cursor: default;
+  outline: none;
+}
+.bar:focus rect,
+.bar:hover rect {
+  stroke: #392452;
+  stroke-width: 2;
+}
+.source {
+  font-size: 12px;
+  margin: 0 0 12px;
+  color: #6e6580;
+}
+@media (max-width: 700px) {
+  .card {
+    padding: 16px;
+  }
+  h1 {
+    font-size: 21px;
+  }
+  .controls {
+    display: block;
+  }
+  label {
+    margin-bottom: 9px;
+  }
+  select {
+    width: 100%;
+  }
+  .config {
+    width: 100%;
+  }
+}
