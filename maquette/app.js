@@ -289,7 +289,7 @@ function renderScatter(sec, t, cfg, gpu) {
     inner+=ln(xx,T,xx,B)+tx(xx,B+24,f(maxRate*i/5),'text-anchor="middle"');
   }
   inner+=tx(L,T-18,`Énergie GPU / ${unit(t)} (Wh)`);
-  inner+=tx((L+R)/2,B+55,`Débit (${unit(t)}/s) — ce n’est PAS le score de performance`, 'text-anchor="middle" font-weight="600"');
+  inner+=tx((L+R)/2,B+55,`Débit (${unit(t)}/s)`, 'text-anchor="middle" font-weight="600"');
   const palette=["#7650c4","#198cba","#e5782b","#279782","#ad4f95","#897fdb","#a96b38","#2869ad","#cc6262"];
   // Stable, readable bubbles; sqrt keeps *area* approximately proportional to parameter count.
   rows.forEach((r,i)=>{
