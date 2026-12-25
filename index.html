@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Énergie & IA</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/scatter_plot.css">
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <script src="js/bar_chart.js" defer></script>
+    <script src="js/scatter_plot.js" defer></script>
     <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -27,30 +29,38 @@
         </section>
 
         <section id="exploration" class="dashboard">
-            <div class="task-tabs" role="group" aria-label="Choix de la tâche">
-                <div class="task-family">
-                    <span>Langage</span>
-                    <button data-task="lm-arena-chat" class="active" aria-pressed="true">Conversation</button>
-                    <button data-task="gpqa" aria-pressed="false">Raisonnement</button>
-                </div>
-                <div class="task-family">
-                    <span>Multimodal</span>
-                    <button data-task="image-chat" aria-pressed="false">Analyse d'image</button>
-                    <button data-task="video-chat" aria-pressed="false">Analyse de vidéo</button>
-                </div>
-                <div class="task-family">
-                    <span>Diffusion</span>
-                    <button data-task="text-to-image" aria-pressed="false">Génération d'image</button>
-                    <button data-task="text-to-video" aria-pressed="false">Génération de vidéo</button>
-                </div>
-            </div>
-
             <div class="workspace">
                 <aside class="controls">
-                    <h2>Paramètres</h2>
+                    <h2 id="task-title">Tâche</h2>
+                    <div class="task-tabs" role="group" aria-labelledby="task-title">
+                        <button data-task="lm-arena-chat" class="active" aria-pressed="true">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3V6a2 2 0 0 1 1-2ZM8 9h9M8 13h6"/></svg>
+                            Conversation
+                        </button>
+                        <button data-task="gpqa" aria-pressed="false">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18v-1c0-3-4-4-4-8a7 7 0 0 1 14 0c0 4-4 5-4 8v1H9Zm1 3h4M12 18v-7m-2-2 2 2 2-2"/></svg>
+                            Raisonnement
+                        </button>
+                        <button data-task="image-chat" aria-pressed="false">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4H4v16h16V10M4 16l5-5 6 6m-2-2 3-3 4 4M19 2v6m-3-3h6"/></svg>
+                            Analyse d’image
+                        </button>
+                        <button data-task="video-chat" aria-pressed="false">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h13v13H3zM16 10l5-3v11l-5-3zM7 3h5"/></svg>
+                            Analyse de vidéo
+                        </button>
+                        <button data-task="text-to-image" aria-pressed="false">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M14 9a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0"/></svg>
+                            Génération d’image
+                        </button>
+                        <button data-task="text-to-video" aria-pressed="false">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg>
+                            Génération de vidéo
+                        </button>
+                    </div>
 
                     <div class="filter">
-                        <span class="filter-label">Matériel</span>
+                        <span class="filter-label">GPU</span>
                         <div class="gpu-buttons" role="group" aria-label="Choix du matériel">
                             <label><input type="checkbox" value="H100" checked> H100</label>
                             <label><input type="checkbox" value="B200"> B200</label>
@@ -90,6 +100,25 @@
                         </div>
                     </div>
                     <div id="bar-chart" aria-live="polite"></div>
+
+                    <section id="scatter" aria-labelledby="scatter-title">
+                      <h2 id="scatter-title">Débit et consommation énergétique des modèles</h2>
+                      <div class="size-switch" hidden>
+                        <label for="bubble-size">Surface des bulles</label>
+                        <select id="bubble-size" name="bubble-size">
+                          <option value="activated_params_billions">Paramètres actifs</option>
+                          <option value="total_params_billions">Paramètres totaux</option>
+                          <option value="avg_output_len">Longueur des réponses</option>
+                        </select>
+                      </div>
+                      <div class="scatter-tools">
+                        <div class="size-key"></div>
+                        <div class="architectures" aria-label="Couleur par architecture"></div>
+                      </div>
+                      <p class="note" aria-live="polite"></p>
+                      <div class="chart"></div>
+                      <div class="tooltip" role="tooltip" hidden></div>
+                    </section>
                 </div>
             </div>
         </section>

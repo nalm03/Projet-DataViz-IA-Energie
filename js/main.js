@@ -263,6 +263,7 @@ function update() {
     }
 
     drawBarChart(rows, metric, comparison, tasks[task].unit);
+    drawScatter(rows, metric);
 }
 
 // Interactions
