@@ -1,440 +1,305 @@
+// Paramètres propres à chaque famille de tâches
+const languageFields = [
+    "num_gpus", "weight_precision", "max_num_seqs", "tensor_parallel",
+    "expert_parallel", "data_parallel", "seed", "num_request_repeats"
+];
+
+const diffusionFields = [
+    "num_gpus", "weight_precision", "batch_size", "inference_steps",
+    "height", "width", "ulysses_degree", "ring_degree", "use_torch_compile"
+];
+
+const tasks = {
+    "lm-arena-chat": { unit: "requête", fields: languageFields },
+    "gpqa": { unit: "requête", fields: languageFields },
+    "image-chat": { unit: "requête", fields: languageFields },
+    "video-chat": { unit: "requête", fields: languageFields },
+    "text-to-image": { unit: "image", fields: diffusionFields },
+    "text-to-video": { unit: "vidéo", fields: [...diffusionFields, "num_frames", "fps"] }
+};
+
+const commonControls = [
+    ["num_gpus", "Nombre de GPU"],
+    ["weight_precision", "Précision numérique"]
+];
+
+const diffusionControls = [
+    ["batch_size", "Taille du batch"], ["resolution", "Résolution"],
+    ["inference_steps", "Étapes d'inférence"]
+];
+
 const gpuInputs = document.querySelectorAll(".gpu-buttons input");
 const taskButtons = document.querySelectorAll(".task-tabs button");
-const metricButtons = document.querySelectorAll(".metric-buttons button");
-
-const precisionSelect = document.querySelector("#precision-select");
-const seqSelect = document.querySelector("#seq-select");
+const metricButtons = document.querySelector("#metric-buttons");
+const advancedFilters = document.querySelector("#advanced-filters");
 const configSelect = document.querySelector("#config-select");
-const sortSelect = document.querySelector("#sort-select");
-const numGpusButtons = document.querySelector("#num-gpus-buttons");
 const parallelFilter = document.querySelector("#parallel-filter");
-
-const tasks = ["lm-arena-chat", "gpqa", "image-chat"];
-
-const configFields = [
-    "num_gpus",
-    "weight_precision",
-    "max_num_seqs",
-    "tensor_parallel",
-    "expert_parallel",
-    "data_parallel",
-    "seed",
-    "num_request_repeats"
-];
+const sortSelect = document.querySelector("#sort-select");
+const sortReference = document.querySelector("#sort-reference");
+const sortReferenceWrapper = document.querySelector("#sort-reference-wrapper");
 
 let task = "lm-arena-chat";
 let metric = "energy_wh";
 let selectedGPUs = new Set(["H100"]);
-let selectedNumGpus = "";
 let groupes = [];
-let dataReady = false;
+let selectedGroup = null;
+let ready = false;
 
+// Même configuration technique, pour une tâche donnée
+function sameSettings(a, b, type) {
+    return tasks[type].fields.every(field => (a[field] ?? null) === (b[field] ?? null));
+}
 
-// Chargement des données
+// Groupes de modèles mesurés dans les mêmes conditions
+function buildGroups(rows) {
+    const index = new Map();
 
-d3.json("data/processed/ml_energy.json").then(rows => {
+    rows.filter(d => tasks[d.task]).forEach(d => {
+        const key = JSON.stringify([d.task, d.gpu_model, d.config_id]);
+        if (!index.has(key)) index.set(key, []);
+        index.get(key).push(d);
+    });
 
-    const data = rows.filter(d => tasks.includes(d.task));
-
-    groupes = d3.flatGroup(
-        data,
-        d => d.task,
-        d => d.gpu_model,
-        d => d.config_id
-    )
-    .map(([task, gpu, config, rows]) => ({
-        task,
-        gpu,
-        config,
-        rows,
+    return [...index.values()].map(rows => ({
+        task: rows[0].task,
+        gpu: rows[0].gpu_model,
+        config: rows[0].config_id,
         settings: rows[0],
-        count: new Set(rows.map(d => d.model_id)).size
-    }))
-    .filter(g => g.count >= 2);
+        count: new Set(rows.map(d => d.model_id)).size,
+        rows
+    })).filter(g => {
+        if (g.count < 2) return false;
+        if (g.rows.length !== g.count || g.rows.some(r => !sameSettings(r, g.settings, g.task))) {
+            throw new Error("Groupe à vérifier : " + g.task + " / " + g.gpu + " / " + g.config);
+        }
+        return true;
+    });
+}
 
-    const incoherents = groupes.filter(g =>
-        g.rows.some(r =>
-            configFields.some(field => r[field] !== g.settings[field])
-        )
-    );
+// Modèles communs aux deux GPU, à configuration identique
+function buildCommonGroups(groups) {
+    const result = [];
 
-    if (incoherents.length > 0) {
-
-        console.error("Configurations incohérentes :", incoherents);
-        d3.select("#bar-chart").text("Des configurations doivent être vérifiées.");
-
-        return;
-    }
-
-    groupes = groupes.concat(creerGroupesCommuns(groupes));
-
-    dataReady = true;
-
-    initialiserConfiguration();
-
-}).catch(error => {
-
-    console.error(error);
-    d3.select("#bar-chart").text("Impossible de charger les données.");
-
-});
-
-
-// Configurations communes aux deux GPU
-
-function creerGroupesCommuns(groupes) {
-
-    const communs = [];
-
-    groupes.filter(g => g.gpu === "H100").forEach(h100 => {
-
-        const b200 = groupes.find(g =>
-            g.gpu === "B200" &&
-            g.task === h100.task &&
-            g.config === h100.config &&
-            configFields.every(field =>
-                g.settings[field] === h100.settings[field]
-            )
+    groups.filter(g => g.gpu === "H100").forEach(h100 => {
+        const b200 = groups.find(g =>
+            g.gpu === "B200" && g.task === h100.task && g.config === h100.config &&
+            sameSettings(g.settings, h100.settings, g.task)
         );
-
         if (!b200) return;
 
-        const rows = [];
+        const index = new Map(b200.rows.map(r => [r.model_id, r]));
+        const rows = h100.rows.flatMap(r =>
+            index.has(r.model_id) ? [r, index.get(r.model_id)] : []
+        );
 
-        h100.rows.forEach(h => {
-
-            const b = b200.rows.find(d =>
-                d.model_id === h.model_id
-            );
-
-            if (b) rows.push(h, b);
-
-        });
-
-        const count = new Set(rows.map(d => d.model_id)).size;
-
-        if (count >= 2) {
-            communs.push({
-                task: h100.task,
-                gpu: "both",
-                config: h100.config,
-                settings: h100.settings,
-                rows,
-                count
-            });
+        if (rows.length >= 4) {
+            result.push({ ...h100, gpu: "both", rows, count: rows.length / 2 });
         }
-
     });
-
-    return communs;
+    return result;
 }
 
-
-// Remplir un menu
-
-function remplirSelect(select, values, preferred) {
-
-    const options = [...new Set(values.map(String))]
-        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-
-    select.innerHTML = "";
-
-    options.forEach(value => {
-        select.add(new Option(value, value));
-    });
-
-    if (options.includes(String(preferred))) {
-        select.value = String(preferred);
-    }
-}
-
-
-// Groupes disponibles
-
-function groupesDisponibles() {
-
-    const gpu = selectedGPUs.size === 2
-        ? "both"
-        : [...selectedGPUs][0];
-
-    return groupes
-        .filter(g => g.task === task && g.gpu === gpu)
+function availableGroups() {
+    const gpu = selectedGPUs.size === 2 ? "both" : [...selectedGPUs][0];
+    return groupes.filter(g => g.task === task && g.gpu === gpu)
         .sort((a, b) => b.count - a.count || a.config - b.config);
 }
 
-
-// Configuration par défaut
-
-function initialiserConfiguration() {
-
-    if (!dataReady) return;
-
-    const disponibles = groupesDisponibles();
-
-    const meilleur = disponibles.find(g =>
-        String(g.config) === configSelect.value
-    ) || disponibles[0];
-
-    remplirParametres(meilleur?.settings || {}, meilleur?.config);
-}
-
-
-// Boutons du nombre de GPU
-
-function remplirBoutonsGPU(disponibles, preferred) {
-
-    const nombres = [...new Set(
-        disponibles.map(g => g.settings.num_gpus)
-    )].sort((a, b) => a - b);
-
-    selectedNumGpus = nombres.includes(Number(preferred))
-        ? String(preferred)
-        : String(nombres[0] ?? "");
-
-    numGpusButtons.innerHTML = "";
-
-    nombres.forEach(nombre => {
-
-        const button = document.createElement("button");
-        button.textContent = nombre;
-
-        const actif = String(nombre) === selectedNumGpus;
-
-        button.classList.toggle("active", actif);
-        button.setAttribute("aria-pressed", actif);
-
-        button.addEventListener("click", () => {
-            selectedNumGpus = String(nombre);
-            modifierParametres();
-        });
-
-        numGpusButtons.appendChild(button);
-
-    });
-}
-
-
-// Paramètres avancés
-
-function remplirParametres(preferred, preferredConfig) {
-
-    let disponibles = groupesDisponibles();
-
-    remplirBoutonsGPU(disponibles, preferred.num_gpus);
-
-    disponibles = disponibles.filter(g =>
-        String(g.settings.num_gpus) === selectedNumGpus
-    );
-
-    remplirSelect(
-        precisionSelect,
-        disponibles.map(g => g.settings.weight_precision),
-        preferred.weight_precision
-    );
-
-    disponibles = disponibles.filter(g =>
-        String(g.settings.weight_precision) === precisionSelect.value
-    );
-
-    remplirSelect(
-        seqSelect,
-        disponibles.map(g => g.settings.max_num_seqs),
-        preferred.max_num_seqs
-    );
-
-    remplirConfigurations(preferredConfig);
-}
-
-
-// Configurations disponibles
-
-function remplirConfigurations(preferredConfig) {
-
-    const disponibles = groupesDisponibles().filter(g =>
-        String(g.settings.num_gpus) === selectedNumGpus &&
-        String(g.settings.weight_precision) === precisionSelect.value &&
-        String(g.settings.max_num_seqs) === seqSelect.value
-    );
-
-    configSelect.innerHTML = "";
-
-    disponibles.forEach(g => {
-
-        const r = g.settings;
-
-        let label =
-            `TP ${r.tensor_parallel} - ` +
-            `EP ${r.expert_parallel} - ` +
-            `DP ${r.data_parallel}`;
-
-        if (new Set(disponibles.map(g => g.settings.seed)).size > 1) {
-            label += ` - Seed ${r.seed}`;
-        }
-
-        if (new Set(disponibles.map(g =>
-            g.settings.num_request_repeats
-        )).size > 1) {
-            label += ` - Répétitions ${r.num_request_repeats}`;
-        }
-
-        label += ` (Config ${g.config})`;
-
-        configSelect.add(new Option(label, g.config));
-
-    });
-
-    if (disponibles.some(g =>
-        String(g.config) === String(preferredConfig)
-    )) {
-        configSelect.value = String(preferredConfig);
+// Filtres affichés dans le panneau avancé
+function visibleFields() {
+    if (tasks[task].unit === "requête") {
+        return [...commonControls, ["max_num_seqs", "Séquences max."]];
     }
 
-    parallelFilter.hidden = disponibles.length <= 1;
+    return [...commonControls, ...diffusionControls,
+        ...(task === "text-to-video" ? [["num_frames", "Nombre de frames"], ["fps", "FPS"]] : [])
+    ];
+}
 
+function fieldValue(settings, field) {
+    if (field === "resolution") return settings.width + " × " + settings.height;
+    return String(settings[field] ?? "Non renseigné");
+}
+
+function optionsFor(groups, field) {
+    return [...new Set(groups.map(g => fieldValue(g.settings, field)))]
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+function createSelect(options, value, onChange) {
+    const select = document.createElement("select");
+    options.forEach(option => select.add(new Option(option, option)));
+    select.value = value;
+    select.addEventListener("change", () => onChange(select.value));
+    return select;
+}
+
+// Les choix suivants dépendent des paramètres déjà sélectionnés
+function renderFilters(preferences = {}, preferredConfig) {
+    advancedFilters.replaceChildren();
+    let available = availableGroups();
+    const chosen = {};
+
+    for (const [field, label] of visibleFields()) {
+        const options = optionsFor(available, field);
+        const value = options.includes(preferences[field])
+            ? preferences[field]
+            : (available.length ? fieldValue(available[0].settings, field) : "");
+
+        chosen[field] = value;
+        available = available.filter(g => fieldValue(g.settings, field) === value);
+
+        const box = document.createElement("div");
+        box.className = "filter";
+        const title = document.createElement(field === "num_gpus" ? "span" : "label");
+        title.className = "filter-label";
+        title.textContent = label;
+        box.append(title);
+
+        const change = newValue => renderFilters({ ...chosen, [field]: newValue }, preferredConfig);
+        if (field === "num_gpus") {
+            const buttons = document.createElement("div");
+            buttons.className = "segmented-control";
+            buttons.setAttribute("role", "group");
+            buttons.setAttribute("aria-label", label);
+            options.forEach(option => {
+                const b = document.createElement("button");
+                b.textContent = option;
+                b.classList.toggle("active", option === value);
+                b.setAttribute("aria-pressed", String(option === value));
+                b.addEventListener("click", () => change(option));
+                buttons.append(b);
+            });
+            box.append(buttons);
+        } else {
+            const select = createSelect(options, value, change);
+            select.id = field + "-select";
+            title.htmlFor = select.id;
+            box.append(select);
+        }
+        advancedFilters.append(box);
+    }
+
+    // Le choix supplémentaire n'apparaît que si les réglages visibles sont ambigus
+    configSelect.replaceChildren();
+    const hiddenFields = tasks[task].fields.filter(f =>
+        !visibleFields().some(([v]) => v === f) && !["width", "height"].includes(f)
+    );
+
+    available.forEach(g => {
+        const labels = {
+            tensor_parallel: "TP", expert_parallel: "EP", data_parallel: "DP",
+            seed: "Seed", num_request_repeats: "Répétitions",
+            ulysses_degree: "Ulysses", ring_degree: "Ring", use_torch_compile: "Compilation"
+        };
+        const description = hiddenFields.filter(f => new Set(available.map(a => a.settings[f])).size > 1)
+            .map(f => (labels[f] || f) + " " + g.settings[f]).join(" · ");
+        configSelect.add(new Option((description ? description + " · " : "") + "Config " + g.config, g.config));
+    });
+
+    if (available.some(g => String(g.config) === String(preferredConfig))) {
+        configSelect.value = String(preferredConfig);
+    }
+    parallelFilter.hidden = available.length <= 1;
+    selectedGroup = available.find(g => String(g.config) === configSelect.value) || null;
     update();
 }
 
+function initializeConfiguration() {
+    if (!ready) return;
+    const available = availableGroups();
+    const best = available.find(g => selectedGroup && g.config === selectedGroup.config) || available[0];
+    const preferences = best
+        ? Object.fromEntries(visibleFields().map(([f]) => [f, fieldValue(best.settings, f)]))
+        : {};
+    renderFilters(preferences, best?.config);
+}
 
-// Mise à jour du graphique
+// Mesures : le token ne concerne que les tâches avec une réponse textuelle
+function renderMetrics() {
+    const unit = tasks[task].unit;
+    metricButtons.replaceChildren();
+    if (unit !== "requête") {
+        metric = "energy_wh";
+        metricButtons.className = "metric-unit";
+        metricButtons.textContent = "Énergie par " + unit + " (Wh)";
+        return;
+    }
+    metricButtons.className = "segmented-control";
+    [["energy_wh", "Par requête"], ["energy_per_token_joules", "Par token"]].forEach(([value, name]) => {
+        const b = document.createElement("button");
+        b.textContent = name;
+        b.classList.toggle("active", value === metric);
+        b.setAttribute("aria-pressed", String(value === metric));
+        b.addEventListener("click", () => {
+            metric = value;
+            renderMetrics();
+            update();
+        });
+        metricButtons.append(b);
+    });
+}
 
+// Tri et mise à jour du graphique
 function update() {
+    if (!ready) return;
 
-    if (!dataReady) return;
-
-    const groupe = groupesDisponibles().find(g =>
-        String(g.config) === configSelect.value
-    );
-
-    let rows = groupe
-        ? groupe.rows.filter(d => Number.isFinite(d[metric]))
-        : [];
-
-    const comparaison = selectedGPUs.size === 2;
+    const comparison = selectedGPUs.size === 2;
     const direction = sortSelect.value === "asc" ? 1 : -1;
+    let rows = selectedGroup ? selectedGroup.rows.filter(d => Number.isFinite(d[metric])) : [];
+    sortReferenceWrapper.hidden = !comparison;
 
-    if (comparaison) {
-
-        const paires = d3.groups(rows, d => d.model_id)
-            .filter(([id, r]) =>
-                r.some(d => d.gpu_model === "H100") &&
-                r.some(d => d.gpu_model === "B200")
-            );
-
-        paires.sort((a, b) => direction * (
-            a[1].find(d => d.gpu_model === "H100")[metric] -
-            b[1].find(d => d.gpu_model === "H100")[metric]
+    if (comparison) {
+        const referenceGPU = sortReference.value;
+        const pairs = d3.groups(rows, d => d.model_id)
+            .filter(([, r]) => r.some(d => d.gpu_model === "H100") && r.some(d => d.gpu_model === "B200"));
+        pairs.sort((a, b) => direction * (
+            a[1].find(d => d.gpu_model === referenceGPU)[metric] -
+            b[1].find(d => d.gpu_model === referenceGPU)[metric]
         ));
-
-        rows = paires.length >= 2
-            ? paires.flatMap(([id, r]) => r)
-            : [];
-
+        rows = pairs.length >= 2 ? pairs.flatMap(([, r]) => r) : [];
     } else {
-
         rows.sort((a, b) => direction * (a[metric] - b[metric]));
-
     }
 
-    sortSelect.options[0].textContent = comparaison
-        ? "Croissant (H100)" : "Croissant";
-
-    sortSelect.options[1].textContent = comparaison
-        ? "Décroissant (H100)" : "Décroissant";
-
-    document.querySelector("#config-summary").textContent = groupe
-        ? `${groupe.settings.num_gpus} GPU · ` +
-          `${groupe.settings.weight_precision} · ` +
-          `${groupe.settings.max_num_seqs} séq.` +
-          (!parallelFilter.hidden ? ` · Config ${groupe.config}` : "")
-        : "";
-
-    drawBarChart(rows, metric, comparaison);
+    drawBarChart(rows, metric, comparison, tasks[task].unit);
 }
-
-
-// Sélection du matériel
-
-gpuInputs.forEach(input => {
-
-    input.addEventListener("change", () => {
-
-        const selection = [...gpuInputs]
-            .filter(d => d.checked)
-            .map(d => d.value);
-
-        if (selection.length === 0) {
-            input.checked = true;
-            return;
-        }
-
-        selectedGPUs = new Set(selection);
-
-        initialiserConfiguration();
-
-    });
-
-});
-
-
-// État des boutons
-
-function activerBouton(buttons, selected) {
-
-    buttons.forEach(b => {
-        b.classList.toggle("active", b === selected);
-        b.setAttribute("aria-pressed", b === selected);
-    });
-
-}
-
-
-// Changement de tâche
-
-taskButtons.forEach(button => {
-
-    button.addEventListener("click", () => {
-
-        activerBouton(taskButtons, button);
-        task = button.dataset.task;
-        initialiserConfiguration();
-
-    });
-
-});
-
-
-// Changement de mesure
-
-metricButtons.forEach(button => {
-
-    button.addEventListener("click", () => {
-
-        activerBouton(metricButtons, button);
-        metric = button.dataset.metric;
-        update();
-
-    });
-
-});
-
-
-// Modification des paramètres avancés
-
-function modifierParametres() {
-
-    remplirParametres({
-        num_gpus: selectedNumGpus,
-        weight_precision: precisionSelect.value,
-        max_num_seqs: seqSelect.value
-    }, configSelect.value);
-}
-
 
 // Interactions
+gpuInputs.forEach(input => input.addEventListener("change", () => {
+    const selection = [...gpuInputs].filter(d => d.checked).map(d => d.value);
+    if (!selection.length) { input.checked = true; return; }
+    selectedGPUs = new Set(selection);
+    initializeConfiguration();
+}));
 
-precisionSelect.addEventListener("change", modifierParametres);
-seqSelect.addEventListener("change", () => remplirConfigurations());
-configSelect.addEventListener("change", update);
+taskButtons.forEach(button => button.addEventListener("click", () => {
+    taskButtons.forEach(b => {
+        b.classList.toggle("active", b === button);
+        b.setAttribute("aria-pressed", String(b === button));
+    });
+    task = button.dataset.task;
+    selectedGroup = null;
+    renderMetrics();
+    initializeConfiguration();
+}));
+
+configSelect.addEventListener("change", () => {
+    selectedGroup = availableGroups().find(g => String(g.config) === configSelect.value) || null;
+    update();
+});
 sortSelect.addEventListener("change", update);
-
+sortReference.addEventListener("change", update);
 window.addEventListener("resize", update);
+
+// Chargement du JSON commun au projet
+d3.json("data/processed/ml_energy.json").then(rows => {
+    const singles = buildGroups(rows);
+    groupes = [...singles, ...buildCommonGroups(singles)];
+    ready = true;
+    renderMetrics();
+    initializeConfiguration();
+}).catch(error => {
+    console.error(error);
+    d3.select("#bar-chart").text("Impossible de charger ou de vérifier les mesures.");
+});
