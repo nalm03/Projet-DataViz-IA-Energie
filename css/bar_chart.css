@@ -1,0 +1,105 @@
+#bar-chart {
+    width: 100%;
+    overflow-x: auto;
+}
+
+#bar-chart svg {
+    display: block;
+    width: 100%;
+    min-width: 700px;
+    height: auto;
+}
+
+#bar-info {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 8px 0 15px;
+}
+
+/* Barres */
+
+.bar {
+    fill: var(--primary);
+    cursor: pointer;
+}
+
+.bar:hover,
+.bar:focus {
+    fill: #17473f;
+    outline: none;
+    stroke: #12362f;
+    stroke-width: 2px;
+}
+
+/* Axes */
+
+.axis text {
+    font-size: 14px;
+    fill: var(--text);
+}
+
+.axis path,
+.axis line {
+    stroke: var(--border);
+}
+
+.axis-label {
+    fill: var(--muted);
+    font-size: 13px;
+}
+
+.grid line {
+    stroke: #e8e9e5;
+}
+
+.grid path {
+    display: none;
+}
+
+.bar-value {
+    font-size: 13px;
+    fill: var(--text);
+}
+
+/* Infobulles */
+
+.bar-tooltip {
+    position: fixed;
+    z-index: 100;
+    width: 300px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    background: white;
+    padding: 12px;
+    line-height: 1.4;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 12px;
+    pointer-events: none;
+}
+
+.bar-tooltip strong {
+    display: block;
+    font-size: 14px;
+    color: var(--primary);
+    margin-bottom: 12px;
+}
+
+.tooltip-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 4px 0;
+    border-bottom: 1px solid #eeeeea;
+}
+
+.tooltip-row span {
+    color: var(--muted);
+}
+
+.tooltip-row b {
+    text-align: right;
+    font-weight: 500;
+}

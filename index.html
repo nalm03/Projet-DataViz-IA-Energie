@@ -1,11 +1,195 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Hello, world!</title>
-  </head>
-  <body>
-    <h1>Hello, world!</h1>
-  </body>
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Énergie & IA</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="js/bar_chart.js" defer></script>
+    <script src="js/main.js" defer></script>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+
+            <a href="#" class="logo">Énergie & IA</a>
+
+            <nav>
+                <a href="#exploration">Exploration</a>
+                <a href="#sources">Sources</a>
+            </nav>
+
+        </div>
+    </header>
+
+    <main class="container">
+
+        <section class="intro">
+            <h1>Consommation énergétique des modèles d'IA</h1>
+            <p>
+                Comparez les modèles selon leur consommation énergétique
+                et leurs conditions d'exécution.
+            </p>
+        </section>
+
+        <section id="exploration" class="dashboard">
+
+            <!-- Tâches -->
+
+            <div class="task-tabs" role="group" aria-label="Choix de la tâche">
+
+                <button data-task="lm-arena-chat" class="active"
+                        aria-pressed="true">
+                    Conversation textuelle
+                </button>
+
+                <button data-task="gpqa" aria-pressed="false">
+                    Raisonnement scientifique
+                </button>
+
+                <button data-task="image-chat" aria-pressed="false">
+                    Analyse d'image
+                </button>
+
+            </div>
+
+            <div class="workspace">
+
+                <!-- Filtres -->
+
+                <aside class="controls">
+
+                    <h2>Paramètres</h2>
+
+                    <div class="filters">
+
+                        <div class="filter">
+                            <span class="filter-label">Matériel</span>
+
+                            <div class="gpu-buttons" role="group"
+                                 aria-label="Choix du matériel">
+
+                                <label>
+                                    <input type="checkbox" value="H100" checked>
+                                    H100
+                                </label>
+
+                                <label>
+                                    <input type="checkbox" value="B200">
+                                    B200
+                                </label>
+
+                            </div>
+                        </div>
+
+                        <div class="filter">
+                            <span class="filter-label">Mesure énergétique</span>
+
+                            <div class="segmented-control metric-buttons"
+                                 role="group" aria-label="Mesure énergétique">
+
+                                <button data-metric="energy_wh" class="active"
+                                        aria-pressed="true">
+                                    Par requête
+                                </button>
+
+                                <button data-metric="energy_per_token_joules"
+                                        aria-pressed="false">
+                                    Par token
+                                </button>
+
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Configuration avancée -->
+
+                    <details class="advanced-config">
+
+                        <summary>
+                            Configuration avancée
+                            <span id="config-summary"></span>
+                        </summary>
+
+                        <div class="advanced-filters">
+
+                            <div class="filter">
+                                <span class="filter-label">Nombre de GPU</span>
+
+                                <div id="num-gpus-buttons"
+                                     class="segmented-control"
+                                     role="group" aria-label="Nombre de GPU">
+                                </div>
+                            </div>
+
+                            <div class="filter">
+                                <label for="precision-select">Précision numérique</label>
+                                <select id="precision-select"></select>
+                            </div>
+
+                            <div class="filter">
+                                <label for="seq-select">Séquences max.</label>
+                                <select id="seq-select"></select>
+                            </div>
+
+                            <div class="filter" id="parallel-filter" hidden>
+                                <label for="config-select">Configuration technique</label>
+                                <select id="config-select"></select>
+                            </div>
+
+                        </div>
+
+                    </details>
+
+                </aside>
+
+                <!-- Graphique -->
+
+                <div class="visualisation">
+
+                    <div class="visualisation-header">
+                        <h2>Comparaison énergétique des modèles</h2>
+
+                        <select id="sort-select" aria-label="Ordre de tri">
+                            <option value="asc">Croissant</option>
+                            <option value="desc">Décroissant</option>
+                        </select>
+                    </div>
+
+                    <div id="bar-chart"></div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <section id="sources">
+            <h2>Sources</h2>
+
+            <a href="https://huggingface.co/datasets/ml-energy/benchmark-v3"
+               target="_blank" rel="noopener noreferrer">
+                ML.ENERGY Benchmark v3
+            </a>
+        </section>
+
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <span>Projet DataViz - Master 2 Data Science</span>
+            <span>Université Claude Bernard Lyon 1</span>
+        </div>
+    </footer>
+
+</body>
+
 </html>

@@ -1,0 +1,406 @@
+:root {
+    --background: #f4f6fb;
+    --surface: #fff;
+    --text: #18243a;
+    --muted: #627087;
+    --primary: #345bc2;
+    --border: #e0e5ef;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font: 14px/1.5 Inter, system-ui, Arial, sans-serif;
+}
+
+/* Navigation et contenu */
+
+.header {
+    background: var(--text);
+}
+
+.header-content,
+.footer-content,
+.container {
+    max-width: 1440px;
+    margin: auto;
+    padding: 14px 28px;
+}
+
+.header-content,
+.footer-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.logo {
+    color: white;
+    font-size: 20px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+nav {
+    display: flex;
+    gap: 25px;
+}
+
+nav a {
+    color: #bfc9dc;
+    text-decoration: none;
+}
+
+nav a:hover {
+    color: white;
+}
+
+.intro {
+    padding: 10px 0 20px;
+}
+
+h1 {
+    font-size: clamp(24px, 3vw, 28px);
+    letter-spacing: -0.5px;
+    margin: 0 0 6px;
+}
+
+h2 {
+    font-size: 16px;
+    margin: 0;
+}
+
+.intro p {
+    color: var(--muted);
+    margin: 0;
+}
+
+/* Dashboard */
+
+.dashboard {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.task-tabs {
+    display: flex;
+    gap: 22px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+button {
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.task-tabs button {
+    padding: 12px 4px;
+    border-bottom: 3px solid transparent;
+}
+
+.task-tabs button.active {
+    color: var(--primary);
+    border-color: var(--primary);
+    font-weight: 600;
+}
+
+.workspace {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+}
+
+/* Panneau latéral */
+
+.controls,
+.visualisation {
+    min-width: 0;
+    padding: 20px;
+}
+
+.controls {
+    background: #fafbfd;
+    border-right: 1px solid var(--border);
+}
+
+.controls h2 {
+    margin-bottom: 18px;
+}
+
+.filters,
+.advanced-filters {
+    display: grid;
+    gap: 16px;
+}
+
+.filter {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+label,
+.filter-label {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+select {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: white;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+select:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+/* Cases à cocher GPU */
+
+.gpu-buttons {
+    display: flex;
+    gap: 6px;
+}
+
+.gpu-buttons label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex: 1;
+    padding: 8px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    font-weight: normal;
+    cursor: pointer;
+}
+
+.gpu-buttons input {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    cursor: pointer;
+}
+
+.gpu-buttons input[value="H100"] {
+    accent-color: #345bc2;
+}
+
+.gpu-buttons input[value="B200"] {
+    accent-color: #0d9488;
+}
+
+/* Boutons */
+
+.segmented-control {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    padding: 3px;
+    background: #edf1f8;
+    border-radius: 5px;
+}
+
+.segmented-control button {
+    flex: 1;
+    padding: 7px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+.segmented-control button.active {
+    background: var(--primary);
+    color: white;
+}
+
+/* Configuration avancée */
+
+.advanced-config {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+summary {
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+#config-summary {
+    display: none;
+}
+
+.advanced-filters {
+    padding-top: 16px;
+}
+
+#parallel-filter[hidden] {
+    display: none;
+}
+
+/* Graphique */
+
+.visualisation-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 12px;
+}
+
+.visualisation-header select {
+    width: auto;
+    font-size: 12px;
+}
+
+#bar-chart {
+    overflow-x: auto;
+}
+
+#bar-chart svg {
+    display: block;
+}
+
+#bar-chart .domain,
+#bar-chart .tick line {
+    stroke: var(--border);
+}
+
+/* Tooltip */
+
+.tooltip {
+    position: fixed;
+    z-index: 10;
+    width: 290px;
+    max-width: calc(100vw - 20px);
+    max-height: calc(100vh - 20px);
+    overflow: auto;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    font-size: 12px;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.tooltip h4 {
+    color: var(--primary);
+    margin: 0 0 8px;
+    font-size: 14px;
+}
+
+.tooltip-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.tooltip-row span:first-child {
+    color: var(--muted);
+}
+
+.tooltip-row span:last-child {
+    text-align: right;
+}
+
+/* Sources et pied de page */
+
+#sources {
+    padding: 20px 0;
+}
+
+#sources a {
+    color: var(--primary);
+}
+
+footer {
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* Responsive */
+
+@media (max-width: 1050px) {
+
+    .workspace {
+        grid-template-columns: 1fr;
+    }
+
+    .controls {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .advanced-filters {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    #parallel-filter {
+        grid-column: 1 / -1;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .container,
+    .header-content,
+    .footer-content {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .filters,
+    .advanced-filters {
+        grid-template-columns: 1fr;
+    }
+
+    .task-tabs {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .visualisation-header,
+    .footer-content {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .controls,
+    .visualisation {
+        padding: 14px;
+    }
+
+}
