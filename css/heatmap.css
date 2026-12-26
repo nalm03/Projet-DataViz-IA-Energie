@@ -1,0 +1,79 @@
+.heatmap-header { align-items: flex-start; }
+.heatmap-header .eyebrow { margin-bottom: 5px; }
+
+.heatmap-control-note { color: var(--muted); font-size: 11px; }
+.heatmap-model-filter select:disabled {
+    color: var(--muted);
+    background: var(--background);
+    cursor: not-allowed;
+}
+
+.heatmap-description {
+    max-width: 720px;
+    margin: 0 0 16px;
+    color: var(--muted);
+}
+
+.heatmap-gpu-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+    color: var(--muted);
+    font-size: 12px;
+}
+.heatmap-gpu-legend:empty { display: none; }
+.heatmap-gpu-legend span::before {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 2px;
+    background: var(--gpu-color);
+    content: "";
+}
+
+.heatmap-placeholder {
+    display: grid;
+    min-height: 250px;
+    padding: 24px;
+    place-items: center;
+    border: 1px dashed #b9c5b9;
+    border-radius: 8px;
+    background: #f7f8f5;
+    color: var(--muted);
+    text-align: center;
+}
+.heatmap-placeholder p { display: grid; gap: 5px; margin: 0; }
+.heatmap-placeholder strong { color: var(--primary); }
+
+#heatmap-chart.heatmap-rendered {
+    display: block;
+    min-height: 0;
+    padding: 12px;
+    overflow-x: auto;
+    border-style: solid;
+    border-color: var(--border);
+    background: var(--surface);
+}
+#heatmap-chart svg { display: block; font-family: inherit; }
+#heatmap-chart .heatmap-cell { cursor: help; }
+#heatmap-chart .heatmap-cell:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+#heatmap-chart .heatmap-model-label { fill: var(--text); font-size: 11px; }
+#heatmap-chart .heatmap-title { fill: var(--text); font-size: 14px; font-weight: 600; }
+#heatmap-chart .heatmap-heading { fill: var(--text); font-size: 12px; }
+#heatmap-chart .heatmap-colorbar { stroke: var(--border); stroke-width: 1; }
+#heatmap-chart .heatmap-colorbar-gpu { fill: var(--text); font-size: 10px; font-weight: 700; }
+#heatmap-chart .heatmap-colorbar-gpu[data-gpu="H100"] { fill: var(--gpu-h100); }
+#heatmap-chart .heatmap-colorbar-gpu[data-gpu="B200"] { fill: var(--gpu-b200); }
+#heatmap-chart .heatmap-colorbar-tick { fill: var(--text); font-size: 10px; }
+#heatmap-chart .heatmap-colorbar-label { fill: var(--text); font-size: 11px; }
+#heatmap-chart .heatmap-value { fill: var(--text); font-size: 11px; font-variant-numeric: tabular-nums; }
+#heatmap-chart .heatmap-value-dark { fill: var(--surface); }
+
+@media (max-width: 700px) {
+    .heatmap-header { align-items: flex-start; }
+}

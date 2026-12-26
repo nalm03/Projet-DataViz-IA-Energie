@@ -6,16 +6,18 @@
     <title>Énergie & IA</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/scatter_plot.css">
+    <link rel="stylesheet" href="css/heatmap.css">
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <script src="js/bar_chart.js" defer></script>
     <script src="js/scatter_plot.js" defer></script>
+    <script src="js/heatmap.js" defer></script>
     <script src="js/main.js" defer></script>
 </head>
 <body>
     <header class="header">
         <div class="header-content">
             <a href="#" class="logo">Énergie & IA</a>
-            <nav><a href="#exploration">Exploration</a><a href="#sources">Sources</a></nav>
+            <nav><a href="#exploration">Exploration</a><a href="#heatmap">Heatmap</a><a href="#sources">Sources</a></nav>
         </div>
     </header>
 
@@ -80,28 +82,40 @@
                             <select id="config-select"></select>
                         </div>
                     </details>
+
+                    <div class="filter heatmap-model-filter">
+                        <label for="heatmap-model">Modèle pour la heatmap</label>
+                        <select id="heatmap-model" disabled aria-describedby="heatmap-control-note">
+                            <option value="">Chargement des modèles…</option>
+                        </select>
+                        <span id="heatmap-control-note" class="heatmap-control-note">
+                            Choisis un modèle pour isoler ses mesures ; avec deux GPU, les deux restent visibles.
+                        </span>
+                    </div>
                 </aside>
 
                 <div class="visualisation">
-                    <div class="visualisation-header">
-                        <h2>Comparaison énergétique des modèles</h2>
-                        <div class="sort-controls">
-                            <div id="sort-reference-wrapper" class="sort-reference" hidden>
-                                <label for="sort-reference">Trier par</label>
-                                <select id="sort-reference" aria-label="GPU de référence pour le tri">
-                                    <option value="H100">H100</option>
-                                    <option value="B200">B200</option>
+                    <section class="visualisation-card" aria-labelledby="bar-chart-title">
+                        <div class="visualisation-header">
+                            <h2 id="bar-chart-title">Comparaison énergétique des modèles</h2>
+                            <div class="sort-controls">
+                                <div id="sort-reference-wrapper" class="sort-reference" hidden>
+                                    <label for="sort-reference">Trier par</label>
+                                    <select id="sort-reference" aria-label="GPU de référence pour le tri">
+                                        <option value="H100">H100</option>
+                                        <option value="B200">B200</option>
+                                    </select>
+                                </div>
+                                <select id="sort-select" aria-label="Ordre de tri">
+                                    <option value="asc">Croissant</option>
+                                    <option value="desc">Décroissant</option>
                                 </select>
                             </div>
-                            <select id="sort-select" aria-label="Ordre de tri">
-                                <option value="asc">Croissant</option>
-                                <option value="desc">Décroissant</option>
-                            </select>
                         </div>
-                    </div>
-                    <div id="bar-chart" aria-live="polite"></div>
+                        <div id="bar-chart" aria-live="polite"></div>
+                    </section>
 
-                    <section id="scatter" aria-labelledby="scatter-title">
+                    <section id="scatter" class="visualisation-card" aria-labelledby="scatter-title">
                       <h2 id="scatter-title">Débit et consommation énergétique des modèles</h2>
                       <div class="size-switch" hidden>
                         <label for="bubble-size">Surface des bulles</label>
@@ -118,6 +132,27 @@
                       <p class="note" aria-live="polite"></p>
                       <div class="chart"></div>
                       <div class="tooltip" role="tooltip" hidden></div>
+                    </section>
+
+                    <section id="heatmap" class="visualisation-card" aria-labelledby="heatmap-title">
+                        <div class="visualisation-header heatmap-header">
+                            <div>
+                                <p class="eyebrow">Heatmap</p>
+                                <h2 id="heatmap-title">Comparer les modèles selon plusieurs indicateurs</h2>
+                            </div>
+                        </div>
+                        <p id="heatmap-description" class="heatmap-description">
+                            Les cases utilisent les valeurs normalisées du CSV : vert pour H100, orange pour B200.
+                            La barre à droite montre l’échelle de chaque GPU sélectionné ; les chiffres restent les mesures réelles.
+                            La tâche, le GPU et la configuration reprennent les filtres communs de la page.
+                        </p>
+                        <div id="heatmap-gpu-legend" class="heatmap-gpu-legend" aria-label="Légende des GPU"></div>
+                        <div id="heatmap-chart" class="heatmap-placeholder" role="status" aria-live="polite">
+                            <p id="heatmap-status">
+                                <strong>Chargement de la heatmap</strong>
+                                <span>La matrice apparaîtra ici pour la tâche, le GPU et la configuration sélectionnés.</span>
+                            </p>
+                        </div>
                     </section>
                 </div>
             </div>

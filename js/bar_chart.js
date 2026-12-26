@@ -1,4 +1,7 @@
-const gpuColors = { H100: "#6e9975", B200: "#c18b4e" };
+const gpuColors = {
+    H100: getComputedStyle(document.documentElement).getPropertyValue("--gpu-h100").trim(),
+    B200: getComputedStyle(document.documentElement).getPropertyValue("--gpu-b200").trim()
+};
 const tooltip = d3.select("body").append("div").attr("class", "tooltip");
 
 function format(value) {

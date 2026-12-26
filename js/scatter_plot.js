@@ -78,7 +78,9 @@ function drawScatter(group, metric) {
   markers.append("text").attr("x", 28).attr("y", 4)
     .text((n, i) => (equal ? "" : i ? "Max. " : "Min. ") + sizeValue(n));
   const colors = {
-    H100: "#568060", B200: "#b97933", Diffusion: "#426c52",
+    H100: getComputedStyle(document.documentElement).getPropertyValue("--gpu-h100").trim(),
+    B200: getComputedStyle(document.documentElement).getPropertyValue("--gpu-b200").trim(),
+    Diffusion: "#426c52",
     "Dense Transformer": "#6040a1",
     "MoE": "#c45513",
     "Mamba-Transformer Hybrid": "#00796b",
